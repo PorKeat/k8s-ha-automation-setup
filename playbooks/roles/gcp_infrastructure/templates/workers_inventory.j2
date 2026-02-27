@@ -1,0 +1,8 @@
+{{ existing_content }}
+
+[workers]
+{% for instance in gcp_workers_instances.results %}
+{% if instance.skipped is not defined and instance.networkInterfaces is defined %}
+{{ instance.item.name }} ansible_host={{ instance.networkInterfaces[0].accessConfigs[0].natIP }}
+{% endif %}
+{% endfor %}

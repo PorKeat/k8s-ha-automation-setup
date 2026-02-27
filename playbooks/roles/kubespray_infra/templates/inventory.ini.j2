@@ -1,0 +1,27 @@
+[all:vars]
+ansible_user={{ ansible_user }}
+ansible_ssh_private_key_file={{ ssh_private_key_path }}
+ansible_ssh_extra_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+ansible_python_interpreter=/usr/bin/python3
+
+[kube_control_plane]
+{% for vm_name in master_nodes %}
+{% set host_ip = hostvars[vm_name]['ansible_host'] %}
+{% set node_name = node_name_map[vm_name] %}
+{{ node_name }} ansible_host={{ host_ip }}
+{% endfor %}
+
+[etcd:children]
+kube_control_plane
+
+[kube_node]
+{% for vm_name in worker_nodes %}
+{% set host_ip = hostvars[vm_name]['ansible_host'] %}
+{% set node_name = node_name_map[vm_name] %}
+{{ node_name }} ansible_host={{ host_ip }}
+{% endfor %}
+
+[k8s_cluster:children]
+kube_control_plane
+kube_node
+

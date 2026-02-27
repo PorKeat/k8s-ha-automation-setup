@@ -1,0 +1,39 @@
+---
+- name: Deploy GCP Cluster
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  tasks:
+    - name: Setup Python virtual environment
+      include_tasks: tasks/setup_venv.yaml
+
+    - name: Apply GCP infrastructure role
+      block:
+        - ansible.builtin.include_role:
+            name: gcp_infrastructure
+      vars:
+        ansible_python_interpreter: "{{ venv_python }}"
+      environment:
+        PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
+        VIRTUAL_ENV: "{{ venv_base }}"
+
+    - name: Apply Kubespray role
+      block:
+        - ansible.builtin.include_role:
+            name: kubespray_infra
+      vars:
+        ansible_python_interpreter: "{{ venv_python }}"
+      environment:
+        PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
+        VIRTUAL_ENV: "{{ venv_base }}"
+
+    - name: Setup Domain Name
+      block:
+        - ansible.builtin.include_role:
+            name: setup_domain
+      vars:
+        ansible_python_interpreter: "{{ venv_python }}"
+      environment:
+        PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
+        VIRTUAL_ENV: "{{ venv_base }}"

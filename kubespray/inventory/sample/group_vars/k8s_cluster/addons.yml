@@ -1,0 +1,6 @@
+dashboard_enabled: true
+helm_enabled: true
+argocd_enabled: true
+metrics_server_enabled: true
+cert_manager_enabled: true
+ingress_nginx_enabled: true

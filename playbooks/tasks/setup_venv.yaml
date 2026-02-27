@@ -1,0 +1,30 @@
+---
+- name: Set venv base path
+  ansible.builtin.set_fact:
+    venv_base: "{{ playbook_dir }}/../venv"
+
+- name: Detect OS family and set venv python path
+  ansible.builtin.set_fact:
+    venv_python: >-
+      {{ venv_base }}/{{ 'Scripts/python.exe' if ansible_facts['os_family'] == 'Windows' else 'bin/python' }}
+    venv_pip: >-
+      {{ venv_base }}/{{ 'Scripts/pip.exe' if ansible_facts['os_family'] == 'Windows' else 'bin/pip' }}
+    python_cmd: >-
+      {{ 'python' if ansible_facts['os_family'] == 'Windows' else 'python3' }}
+
+- name: Ensure virtual environment exists
+  ansible.builtin.command:
+    cmd: "{{ python_cmd }} -m venv {{ venv_base }}"
+    creates: "{{ venv_base }}"
+
+- name: Upgrade pip, setuptools, wheel inside virtual environment
+  ansible.builtin.command:
+    cmd: "{{ venv_pip }} install --upgrade pip setuptools wheel"
+  register: pip_upgrade
+  changed_when: "'Successfully installed' in pip_upgrade.stdout"
+
+- name: Install Python dependencies from requirements.txt
+  ansible.builtin.command:
+    cmd: "{{ venv_pip }} install -r {{ playbook_dir }}/../requirements.txt"
+  register: pip_install
+  changed_when: "'Successfully installed' in pip_install.stdout"

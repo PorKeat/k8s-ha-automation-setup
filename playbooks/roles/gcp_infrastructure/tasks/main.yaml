@@ -1,0 +1,6 @@
+---
+- name: Include master creation tasks
+  include_tasks: create_masters.yaml
+
+- name: Include worker creation tasks
+  include_tasks: create_workers.yaml

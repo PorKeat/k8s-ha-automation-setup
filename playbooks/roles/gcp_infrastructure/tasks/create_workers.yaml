@@ -1,0 +1,127 @@
+---
+- name: Check if public key exist 
+  stat:
+    path: "{{ ssh_pubkey_path }}"
+  register: ssh_pubkey_stat
+
+- name: Generate ssh key pair there is no pub key 
+  shell: |
+    ssh-keygen -t rsa -b 4096 -f {{ ansible_facts['env']['HOME'] }}/.ssh/id_rsa -N ''
+  become_user: "{{ agent_user }}"  
+  when: not ssh_pubkey_stat.stat.exists
+
+- name: Slurp pub key from local machine 
+  slurp: 
+    src: "{{ ssh_pubkey_path }}"
+  register: ssh_pubkey
+
+- name: Create GCP workers instances
+  google.cloud.gcp_compute_instance:
+    name: "{{ item.name }}"
+    machine_type: "{{ item.machine_type }}"
+    zone: "{{ item.zone }}"
+    project: "{{ google_project_id }}"
+    auth_kind: "serviceaccount"
+    service_account_file: "{{ service_account_path }}"
+    state: present 
+    metadata:
+      ssh-keys: "{{ agent_user }}:{{ ssh_pubkey['content'] | b64decode }}"
+    disks:
+      - auto_delete: true
+        boot: true
+        initialize_params:
+          source_image: "{{ item.image }}"
+          disk_size_gb: "{{ item.disk_size }}"
+          disk_type: "{{ item.disk_type }}"
+    network_interfaces:
+      - network:
+          selfLink: "projects/{{ google_project_id }}/global/networks/default"
+        access_configs:
+          - name: External NAT
+            type: ONE_TO_ONE_NAT
+    tags:
+      items:
+        - http-server
+        - https-server
+  loop: "{{ machines_info }}"
+  register: gcp_workers_instances
+  when: item.name is search("worker")
+
+- name: Wait for all master instances to be SSH-ready
+  wait_for:
+    host: "{{ item.networkInterfaces[0].accessConfigs[0].natIP }}"
+    port: 22
+    delay: 10
+    timeout: 300
+    state: started
+  loop: "{{ gcp_instances.results }}"
+  when: item.networkInterfaces is defined
+
+- name: Create GCP firewall rule for k8s internal traffic
+  google.cloud.gcp_compute_firewall:
+    name: "allow-k8s-internal-{{ cluster_name }}"
+    network:
+      name: "default"
+    project: "{{ google_project_id }}"
+    auth_kind: "serviceaccount"
+    service_account_file: "{{ service_account_path }}"
+    allowed:
+      - ip_protocol: tcp
+        ports:
+          - "0-65535"
+      - ip_protocol: udp
+        ports:
+          - "0-65535"
+      - ip_protocol: icmp
+    source_ranges:
+      - "10.0.0.0/8"
+    target_tags:
+      - "http-server"
+      - "https-server"
+    description: "Allow all internal traffic between k8s cluster nodes"
+    state: present
+
+- name: Create GCP firewall rule for k8s external access
+  google.cloud.gcp_compute_firewall:
+    name: "allow-k8s-external-{{ cluster_name }}"
+    network:
+      name: "default"
+    project: "{{ google_project_id }}"
+    auth_kind: "serviceaccount"
+    service_account_file: "{{ service_account_path }}"
+    allowed:
+      - ip_protocol: tcp
+        ports:
+          - "22"          # SSH - Kubespray Ansible access
+          - "2379-2380"   # etcd client/peer
+          - "6443"        # Kubernetes API
+          - "10250-10252" # Kubelet/controller
+          - "179"         # Calico BGP
+      - ip_protocol: udp
+        ports:
+          - "8472"        # Flannel/Calico overlay
+    source_ranges:
+      - "0.0.0.0/0"
+    target_tags:
+      - "http-server"
+      - "https-server"
+    description: "Allow Kubespray required ports for k8s cluster"
+    state: present
+
+- name: Ensure inventory directory exists
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../inventory"
+    state: directory
+    mode: '0755'
+
+- name: Register the existing inventory file 
+  slurp:
+    src: "{{ playbook_dir }}/../inventory/gcp_host.ini"
+  register: existing_inventory
+
+- name: Update our inventory 
+  template: 
+    src: workers_inventory.j2
+    dest: "{{ playbook_dir }}/../inventory/gcp_host.ini"
+  vars:
+    existing_content: "{{ existing_inventory['content'] | b64decode }}"

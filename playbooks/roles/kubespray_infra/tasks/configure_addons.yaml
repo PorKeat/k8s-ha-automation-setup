@@ -1,0 +1,25 @@
+---
+- name: Ensure group_vars k8s_cluster directory exists
+  file:
+    path: "{{ playbook_dir }}/../kubespray/inventory/sample/group_vars/k8s_cluster"
+    state: directory
+    mode: "0755"
+
+- name: Copy addons config to kubespray addons.yml
+  copy:
+    content: |
+      dashboard_enabled: {{ addons.dashboard_enabled | lower }}
+      helm_enabled: {{ addons.helm_enabled | lower }}
+      argocd_enabled: {{ addons.argocd_enabled | lower }}
+      metrics_server_enabled: {{ addons.metrics_server_enabled | lower }}
+      cert_manager_enabled: {{ addons.cert_manager_enabled | lower }}
+      ingress_nginx_enabled: {{ addons.ingress_nginx_enabled | lower }}
+    dest: "{{ playbook_dir }}/../kubespray/inventory/sample/group_vars/k8s_cluster/addons.yml"
+    mode: "0644"
+
+- name: Configure cluster name in k8s-cluster.yml
+  lineinfile:
+    path: "{{ playbook_dir }}/../kubespray/inventory/sample/group_vars/k8s_cluster/k8s-cluster.yml"
+    regexp: '^#?\s*cluster_name:'
+    line: "cluster_name: {{ cluster_name }}"
+    backrefs: yes

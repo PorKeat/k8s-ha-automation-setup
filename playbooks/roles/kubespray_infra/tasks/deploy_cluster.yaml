@@ -1,0 +1,79 @@
+---
+- name: Configure cluster name in k8s-cluster.yml
+  lineinfile:
+    path: "{{ kubespray_dir }}/inventory/sample/group_vars/k8s_cluster/k8s-cluster.yml"
+    regexp: '^#?\s*cluster_name:'
+    line: "cluster_name: {{ kubespray_cluster_name }}"
+    backrefs: yes
+
+- name: Ping all nodes before deployment
+  shell: >
+    ansible -i inventory/sample/inventory.ini all -m ping -f 10
+    --private-key {{ ssh_privkey_path }}
+    -u {{ agent_user }}
+  args:
+    chdir: "{{ kubespray_dir }}"
+  changed_when: false
+  failed_when: false
+  register: ping_result
+  environment:
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+    ANSIBLE_SSH_ARGS: "-o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    ANSIBLE_TIMEOUT: "30"
+
+- name: Show ping results
+  debug:
+    msg: "{{ ping_result.stdout_lines }}"
+
+- name: Reset kubespray cluster before deployment
+  shell: >
+    ansible-playbook -b -v
+    -i inventory/sample/inventory.ini
+    reset.yml
+    -e reset_confirmation=yes
+    -e ping_access_ip=false
+  args:
+    chdir: "{{ kubespray_dir }}"
+  register: reset_result
+  ignore_errors: true
+  environment:
+    ANSIBLE_FORCE_COLOR: "true"
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+    ANSIBLE_SSH_ARGS: "-o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    PYTHONUNBUFFERED: "1"
+
+- name: Show reset output
+  debug:
+    msg: "{{ reset_result.stdout_lines }}"
+
+- name: Clean etcd data directory on all etcd nodes
+  shell: >
+    ansible -i inventory/sample/inventory.ini etcd -m shell
+    -a "systemctl stop etcd || true && rm -rf /var/lib/etcd/*"
+    -b -f 10
+  args:
+    chdir: "{{ kubespray_dir }}"
+  changed_when: false
+  failed_when: false
+  environment:
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+    ANSIBLE_SSH_ARGS: "-o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+
+- name: Deploy kubespray cluster
+  shell: >
+    ansible-playbook -b -v
+    -i inventory/sample/inventory.ini
+    cluster.yml
+    -e ping_access_ip=false
+  args:
+    chdir: "{{ kubespray_dir }}"
+  register: deploy_result
+  environment:
+    ANSIBLE_FORCE_COLOR: "true"
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+    ANSIBLE_SSH_ARGS: "-o ConnectTimeout=10 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    PYTHONUNBUFFERED: "1"
+
+- name: Show deploy output
+  debug:
+    msg: "{{ deploy_result.stdout_lines }}"

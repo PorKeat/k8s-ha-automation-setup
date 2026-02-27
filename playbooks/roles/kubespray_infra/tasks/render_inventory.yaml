@@ -1,0 +1,18 @@
+---
+- name: Ensure kubespray inventory directory exists
+  file:
+    path: "{{ kubespray_inventory_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Render kubespray inventory.ini from template
+  template:
+    src: inventory.ini.j2
+    dest: "{{ kubespray_inventory_dir }}/kube_host.ini"
+    mode: "0644"
+
+- name: Copy rendered inventory to kubespray sample directory
+  copy:
+    src: "{{ kubespray_inventory_dir }}/kube_host.ini"
+    dest: "{{ playbook_dir }}/../kubespray/inventory/sample/inventory.ini"
+    mode: "0644"

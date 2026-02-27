@@ -1,0 +1,46 @@
+---
+- name: Gather IPs for master nodes from GCP inventory
+  set_fact:
+    master_ip_map: >-
+      {{
+        master_ip_map | default({}) | combine({
+          item: hostvars[item]['ansible_host']
+        })
+      }}
+  loop: "{{ master_nodes }}"
+  when: item in hostvars
+
+- name: Gather IPs for worker nodes from GCP inventory
+  set_fact:
+    worker_ip_map: >-
+      {{
+        worker_ip_map | default({}) | combine({
+          item: hostvars[item]['ansible_host']
+        })
+      }}
+  loop: "{{ worker_nodes }}"
+  when: item in hostvars
+
+- name: Build dynamic node_name_map from master_nodes
+  set_fact:
+    node_name_map: >-
+      {{
+        node_name_map | default({}) | combine({
+          item: 'node' + (loop_idx + 1) | string
+        })
+      }}
+  loop: "{{ master_nodes }}"
+  loop_control:
+    index_var: loop_idx
+
+- name: Build dynamic node_name_map from worker_nodes
+  set_fact:
+    node_name_map: >-
+      {{
+        node_name_map | default({}) | combine({
+          item: 'node' + (loop_idx + 1 + master_nodes | length) | string
+        })
+      }}
+  loop: "{{ worker_nodes }}"
+  loop_control:
+    index_var: loop_idx

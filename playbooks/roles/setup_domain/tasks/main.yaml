@@ -1,0 +1,3 @@
+---
+- name: Setup Domain
+  include_tasks: setup_domain.yaml

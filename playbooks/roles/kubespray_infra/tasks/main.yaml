@@ -1,0 +1,12 @@
+---
+- name: Gather node IPs from GCP inventory
+  import_tasks: gather_ips.yaml
+
+- name: Render kubespray inventory file
+  import_tasks: render_inventory.yaml
+
+- name: Configure kubespray addons and cluster name
+  import_tasks: configure_addons.yaml
+
+- name: Deploy kubespray cluster
+  import_tasks: deploy_cluster.yaml

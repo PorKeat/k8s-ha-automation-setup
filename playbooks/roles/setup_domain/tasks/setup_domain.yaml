@@ -1,0 +1,82 @@
+- name: Create .kube directory
+  ansible.builtin.file:
+    path: "/home/{{ ansible_user }}/.kube"
+    state: directory
+    mode: '0755'
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Copy admin.conf to user kubeconfig
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: "/home/{{ ansible_user }}/.kube/config"
+    remote_src: true
+    owner: "{{ ansible_user }}"
+    mode: '0600'
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  become: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Install cert-manager
+  ansible.builtin.command: kubectl apply --validate=false -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Wait for cert-manager to be ready
+  ansible.builtin.command: kubectl wait --for=condition=available --timeout=120s deployment/cert-manager -n cert-manager
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Copy ClusterIssuer to master
+  ansible.builtin.template:
+    src: clusterissuer.yaml.j2
+    dest: /tmp/clusterissuer.yaml
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Apply ClusterIssuer
+  ansible.builtin.command: kubectl apply --validate=false -f /tmp/clusterissuer.yaml
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Copy ingress manifests to master
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+  loop:
+    - { src: k8s_ingress.yaml.j2,    dest: /tmp/k8s-ingress.yaml }
+    - { src: argocd_ingress.yaml.j2, dest: /tmp/argocd-ingress.yaml }
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3
+
+- name: Apply ingress manifests
+  ansible.builtin.command: "kubectl apply --validate=false -f /tmp/{{ item }}"
+  loop:
+    - argocd-ingress.yaml
+    - k8s-ingress.yaml
+  delegate_to: "{{ master_nodes[0] }}"
+  run_once: true
+  vars:
+    ansible_connection: ssh
+    ansible_python_interpreter: /usr/bin/python3

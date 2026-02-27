@@ -1,0 +1,1 @@
+ssh_privkey_path: "{{ ansible_facts['env']['HOME'] }}/.ssh/id_rsa"

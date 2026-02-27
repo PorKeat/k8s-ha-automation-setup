@@ -1,0 +1,43 @@
+# ─── Cluster Identity ─────────────────────────────────────────────────────────
+cluster_name:            "k8s"
+kubespray_cluster_name:  "alex-cluster"
+
+# ─── GCP ─────────────────────────────────────────────────────────────────────
+service_account_path: "{{ playbook_dir }}/../service-account.json"
+google_project_id:    "erudite-marker-483008-e2"
+
+# ─── SSH ─────────────────────────────────────────────────────────────────────
+ssh_pubkey_path:      "{{ lookup('env', 'HOME') }}/.ssh/id_rsa.pub"
+ssh_private_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_rsa"
+agent_user:           "{{ lookup('env', 'USER') }}"
+ansible_user:         "{{ lookup('env', 'USER') }}"
+
+# ─── Node Groups ──────────────────────────────────────────────────────────────
+master_nodes:
+  - "master1-{{ cluster_name }}"
+  - "master2-{{ cluster_name }}"
+  - "master3-{{ cluster_name }}"
+
+worker_nodes:
+  - "worker1-{{ cluster_name }}"
+  - "worker2-{{ cluster_name }}"
+
+# ─── Kubespray ────────────────────────────────────────────────────────────────
+kubespray_inventory_dir: "{{ playbook_dir }}/../inventory/"
+kubespray_dir:           "{{ playbook_dir }}/../kubespray"
+
+# ─── Addons ───────────────────────────────────────────────────────────────────
+addons:
+  dashboard_enabled:      true
+  helm_enabled:           true
+  argocd_enabled:         true
+  metrics_server_enabled: true
+  cert_manager_enabled:   true
+  ingress_nginx_enabled:  true
+
+
+# ─── DNS / Domain ─────────────────────────────────────────────────────────────
+domain_name :    "cambostack.codes"
+argocd_subdomain:       "argocd-demo"
+dashboard_subdomain: "kubedashboard-demo"
+letsencrypt_email: "alexkgm2412@gmail.com"
