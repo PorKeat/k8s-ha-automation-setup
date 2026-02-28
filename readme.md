@@ -59,11 +59,10 @@ The automation handles:
   ArgoCD           Kubernetes Dashboard
 ```
 
-```
 
----
 
 ## 3. Prerequisites
+```
 
 Ensure the following are installed:
 
