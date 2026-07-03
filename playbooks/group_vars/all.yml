@@ -3,7 +3,7 @@ cluster_name:            "k8s"
 kubespray_cluster_name:  "alex-cluster"
 
 # ─── GCP ─────────────────────────────────────────────────────────────────────
-service_account_path: "{{ playbook_dir }}/../service-account.json"
+# Using Application Default Credentials (ADC) for authentication
 google_project_id:    "erudite-marker-483008-e2"
 
 # ─── SSH ─────────────────────────────────────────────────────────────────────

@@ -82,7 +82,6 @@ Ensure the following are installed:
 ```
 k8s-ha-automation-setup/
 │
-├── service-account.json
 ├── justfile
 ├── inventory/
 ├── kubespray/
@@ -98,25 +97,17 @@ k8s-ha-automation-setup/
 
 ## 5. Configuration
 
-### 5.1 Service Account Setup
+### 5.1 GCP Authentication Setup
 
-Place your GCP service account file:
+This project uses Application Default Credentials (ADC) to authenticate with Google Cloud.
 
+Ensure you have authenticated locally by running:
+
+```bash
+gcloud auth application-default login
 ```
 
-service-account.json
-
-````
-
-in the **project root directory**.
-
-The automation expects:
-
-```yaml
-service_account_path: "{{ playbook_dir }}/../service-account.json"
-````
-
-No modification required unless relocating the file.
+This will automatically supply the necessary credentials for provisioning infrastructure.
 
 ---
 
@@ -232,14 +223,10 @@ Confirms master and worker grouping.
 
 ### 7.4 Deploy Cluster
 
+To deploy the entire cluster (infrastructure + k8s):
+
 ```bash
 just deploy
-```
-
-Equivalent to:
-
-```bash
-ansible-playbook playbooks/main.yaml
 ```
 
 This performs:
@@ -250,6 +237,20 @@ This performs:
 4. HA Kubernetes deployment
 5. Addon installation
 6. Ingress and TLS configuration
+
+#### Targeted Deployments
+
+You can also run specific stages of the deployment:
+
+- **Only provision GCP infrastructure:**
+  ```bash
+  just deploy-gcp
+  ```
+
+- **Only install Kubernetes (via Kubespray):**
+  ```bash
+  just deploy-k8s
+  ```
 
 ---
 
@@ -281,13 +282,7 @@ just deploy
 * SSH private key must remain secure
 * Firewall rules should restrict unnecessary ports
 * Use strong domain + TLS configuration
-* Avoid committing `service-account.json` to version control
-
-Add to `.gitignore`:
-
-```
-service-account.json
-```
+* Ensure you run `gcloud auth application-default login` before deploying
 
 ---
 

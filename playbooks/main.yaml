@@ -7,6 +7,7 @@
   tasks:
     - name: Setup Python virtual environment
       include_tasks: tasks/setup_venv.yaml
+      tags: always
 
     - name: Apply GCP infrastructure role
       block:
@@ -17,6 +18,7 @@
       environment:
         PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
         VIRTUAL_ENV: "{{ venv_base }}"
+      tags: gcp
 
     - name: Apply Kubespray role
       block:
@@ -27,6 +29,7 @@
       environment:
         PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
         VIRTUAL_ENV: "{{ venv_base }}"
+      tags: k8s
 
     - name: Setup Domain Name
       block:
@@ -37,3 +40,4 @@
       environment:
         PATH: "{{ venv_pip | dirname }}:{{ ansible_facts['env']['PATH'] }}"
         VIRTUAL_ENV: "{{ venv_base }}"
+      tags: domain
